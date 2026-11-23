@@ -1,12 +1,12 @@
 # MyPortfolio Mobile
 
-A Flutter companion to my [Django portfolio](https://github.com/Marcelm1806/myportofolio), built for Platform-Based Programming at Universitas Indonesia. The home screen shows my student information, a portfolio action menu, and an offline preview of selected work. Tutorial 09 adds a shared navigation drawer and a project form with validation and a confirmation dialog.
+A Flutter companion to my [Django portfolio](https://github.com/Marcelm1806/myportofolio), built for Platform-Based Programming at Universitas Indonesia. The home screen shows my student information, a portfolio action menu, and an offline preview of selected work. The shared drawer also opens two forms: Projects (Tutorial 09) and Education (Assignment 8). Both let users review an entry locally.
 
 - **Name:** Marcel Mikula
 - **NPM:** 2606816592
 - **Class:** PBP A
 
-[Tutorial 08: Basic Flutter](https://pbp.cs.ui.ac.id/en/tutorial/tutorial-8.html) · [Assignment 7: Basic Flutter](https://pbp.cs.ui.ac.id/en/assignments/individual/tugas-7.html) · [Tutorial 09: Navigation and Forms](https://pbp.cs.ui.ac.id/en/tutorial/tutorial-9.html)
+[Tutorial 08: Basic Flutter](https://pbp.cs.ui.ac.id/en/tutorial/tutorial-8.html) · [Assignment 7: Basic Flutter](https://pbp.cs.ui.ac.id/en/assignments/individual/tugas-7.html) · [Tutorial 09: Navigation and Forms](https://pbp.cs.ui.ac.id/en/tutorial/tutorial-9.html) · [Assignment 8: Education form](https://pbp.cs.ui.ac.id/en/assignments/individual/tugas-8.html)
 
 ## Run locally
 
@@ -20,9 +20,9 @@ flutter devices
 flutter run -d chrome
 ```
 
-To run on a configured iOS simulator or Android emulator, use its device ID from `flutter devices` in place of `chrome`. The current app needs no Django server, account, or external API. Tutorial 09 adds no dependencies.
+To run on a configured iOS simulator or Android emulator, use its device ID from `flutter devices` in place of `chrome`. The current app needs no Django server, account, or external API. Tutorial 09 and Assignment 8 use the existing Flutter SDK dependencies.
 
-On the home screen, check the NPM, Name, and Class cards. Tap each colored action and look for `You pressed the [Button Name] button!`. Tap **Preview** on the View Projects message, or **Browse project notes**, to see the three entries. Add Project now opens a form that previews its values in a confirmation dialog. Logout still only shows feedback. Try a narrow window and larger system text to check the scrollable layout.
+On the home screen, check the NPM, Name, and Class cards. Tap each colored action and look for `You pressed the [Button Name] button!`. Tap **Preview** on the View Projects message, or **Browse project notes**, to see the three entries. Add Project opens the tutorial form. Add Education opens the academic record form; review the values with **Save**, then use **OK** to return to the filled form. Neither preview writes to a database. Logout still only shows feedback. Try a narrow window and larger system text to check the scrollable layout.
 
 ## Code map
 
@@ -34,14 +34,18 @@ On the home screen, check the NPM, Name, and Class cards. Tap each colored actio
 | `lib/widgets/info_card.dart` | Reusable labeled identity card |
 | `lib/widgets/project_card.dart` | Tappable action card, feedback, and an optional navigation callback |
 | `lib/widgets/project_preview.dart` | Featured-project summary and scrollable preview sheet |
-| `lib/widgets/left_drawer.dart` | Shared Home/Add Project navigation with a selected entry |
+| `lib/widgets/left_drawer.dart` | Shared drawer, selected destination, and return-to-Home behavior |
+| `lib/navigation/portfolio_page.dart` | The three destinations and the route used by both navigation entry points |
+| `lib/screens/education_form.dart` | Education fields, inline errors, live study period and review dialog |
+| `lib/models/education_rules.dart` | Plain Dart field validators and study-period formatting, independent of Flutter widgets |
 | `lib/screens/project_form.dart` | Stateful project form, validation, and data confirmation |
-| `test/widget_test.dart` | Checks identity, color/contrast, all three messages, project preview, and narrow layout with large text |
-| `test/tutorial9_test.dart` | Push/pop, drawer replacement, validation, confirmation, reset, and a narrow form at large text size |
+| `test/widget_test.dart` | Checks identity, color/contrast, all four action messages, project preview, and narrow layout with large text |
+| `test/tutorial9_test.dart` | Push/pop, drawer replacement, validation, confirmation, reset, and a narrow project form at large text size |
+| `test/education_rules_test.dart`, `test/assignment8_test.dart` | Education rule boundaries, both navigation paths, recovery from errors, summaries, and keyboard-sized layouts |
 
-The action colors are assigned once in the `ItemHomepage` data and used by the same `ItemCard` widget. `LayoutBuilder` uses the available content width, and the two card groups stack at narrow widths or large text sizes. The design reuses the cream, dark ink, and terracotta tones of the web portfolio; the action surfaces use blue, green, and rust.
+The action colors are assigned once in the `ItemHomepage` data and used by the same `ItemCard` widget. `LayoutBuilder` uses the available content width, and the four action cards wrap into two columns on a typical phone and one at very narrow widths or large text sizes. The design reuses the cream, dark ink, and terracotta tones of the web portfolio; the action surfaces use blue, green, plum, and rust.
 
-Preparation on Flutter 3.47.9: analysis found no issues, all five widget tests passed, and the release web build completed. The widget tests cover the preview at 390 × 844 and the menu at 320 × 640 with text scaled to 180%. These checks do not constitute testing on a physical phone.
+At the Assignment 7 checkpoint on Flutter 3.47.9, analysis found no issues, all five widget tests passed, and the release web build completed. The widget tests cover the preview at 390 × 844 and the menu at 320 × 640 with text scaled to 180%. These checks do not constitute testing on a physical phone.
 
 ## Weekly progress
 
@@ -49,13 +53,14 @@ Preparation on Flutter 3.47.9: analysis found no issues, all five widget tests p
 | --- | --- |
 | Tutorial 08 | Created the Flutter project, separated `main.dart` and `menu.dart`, made the home page stateless, and built the example cards. [Tutorial commit](https://github.com/Marcelm1806/myportofolio_mobile/commit/561a77e852bae9c8bf4687d6da888f399314fe99) |
 | Assignment 7 | Replaced sample identity data, styled each action through the model, added the local preview and adaptive layout, replaced the starter counter test, and documented the implementation. |
-| Tutorial 09 | Continued from Assignment 7 commit `a7627e5`, added the drawer and project form, and refactored screens and the action card. |
+| Tutorial 09 | Continued from Assignment 7, added the drawer and project form, and refactored screens and the action card. [Tutorial 09 commit](https://github.com/Marcelm1806/myportofolio_mobile/commit/96a21321eacc18f30e9c205ae322bf215f8b1ecb) |
+| Assignment 8 | Added the Education form for the same section as the Django portfolio; covered navigation, year and URL validation, and reviewing entries on a phone. |
 
-Assignment 7's deadline was November 16, 2026, 23:59 WIB. The current Tutorial 09 handoff is documented below.
+Assignment 7's deadline was November 16, 2026, 23:59 WIB. Assignment 8 is due on **November 23, 2026 at 23:59 WIB**; it requires Tutorial 09 to have been completed by November 18 at 23:59 WIB. Submit the final public **commit URL** in the Assignment 8 slot in SCELE.
 
 ## Reflections
 
-These answers describe the Assignment 7 version. The new screens and widgets are explained under Tutorial 09 below.
+Each set of answers describes its own assignment. The Tutorial 09 checkpoint is recorded separately below.
 
 ### Assignment 7
 
@@ -88,9 +93,36 @@ These answers describe the Assignment 7 version. The new screens and widgets are
 
 Reference: Flutter documentation on [BuildContext](https://api.flutter.dev/flutter/widgets/BuildContext-class.html) and [hot reload and restart](https://docs.flutter.dev/tools/hot-reload).
 
+### Assignment 8
+
+1. **What do push, pushReplacement, and pop do?** The **Add Education** card calls `Navigator.push`: it puts the form above Home, so system Back removes the form and reveals the *same* Home page. `pushReplacement` replaces just the top route; it is useful for a drawer destination because Back should not retrace every drawer selection. `pop` closes the top route or its local drawer entry. Our drawer closes itself first. When Home is still below a card-opened form, choosing **Home** pops back to that original route. When a drawer-opened form is the only route, Home replaces it. Selecting the current destination simply closes the drawer and keeps the draft.
+
+2. **What keeps the page structure and colors consistent?** Each screen puts its title in `Scaffold.appBar`, its content in `body`, and the same `LeftDrawer` in `drawer`. Home, Add Project and Add Education all use the cream scaffold background (`#F7F2EB`) in their app bars. The drawer header on all three uses the same terracotta primary color (`#963F2C`). The selected menu entry changes to reflect the current screen.
+
+3. **Why this layout?** Names, years and notes have different lengths, so a single vertical column leaves room for wrapped labels and field errors. `Padding` provides margins; `SizedBox` separates the sections. A centered `ConstrainedBox` caps the form at 640 logical pixels on larger displays. When the keyboard reduces the available height, the scaffold resizes its body and the `SingleChildScrollView` lets the last field and Save scroll into view. The summary scrolls separately, so a long description does not push OK off-screen.
+
+4. **What happens when Save is pressed?** The form's State owns one `GlobalKey<FormState>` across rebuilds. Save calls `currentState!.validate()`; each field's `validator` returns either an error string or `null`. If any field fails, the page shows its error next to the input and scrolls to the first error. For example, the numeric keyboard can enter both 2025 and 2023, yet 2023 is not a valid end year for a degree starting in 2025. A keyboard type also cannot prevent invalid pasted text. Only after validation succeeds does `showDialog` receive a snapshot of all eight fields.
+
+#### Education form: fields and verification
+
+The reference is the [Education model in the Django portfolio](https://github.com/Marcelm1806/myportofolio/blob/17701576aed815aa04c2fd6bb6003e8431da0143/main/models.py). It stores **years**, not exact dates. IDs, timestamps and stars are not form inputs.
+
+| Input | What to expect |
+| --- | --- |
+| Institution; degree / programme | Required plain text, up to 255 Unicode code points each after trimming. |
+| Start year; end year; currently studying | Whole years from 1900 to 2100. A completed entry needs an end year at or after its start. The switch hides the end year for ongoing studies; that draft value is never included in an ongoing summary. |
+| Description; institution website | Both optional. Notes can span several lines; a supplied URL needs a supported scheme and host and must fit 200 characters. |
+| Display order | Starts at zero; accepts non-negative integers up to 2147483647. |
+
+**Quick check:** Open Add Education from the card and use system Back; open it from the drawer and return with **Home** in Chrome. Try saving a blank entry, then try a completed entry with the years reversed. Correct it, compare the values with the summary, and press OK. Turn on **Currently studying** and save again: the timeline ends in *Present* and the summary no longer reports an end year. Closing the summary keeps the draft. Leaving the form discards it; there is no server or database write.
+
+**Verification on Flutter 3.47.9 / Dart 3.13.7:** Static analysis reported no issues, all 19 tests (15 widget tests and four rule tests) passed, and the release web build compiled. To reproduce these checks, run the commands under *Run locally* from the repository root. One test uses a 320 × 640 viewport, 180% text and a 220-pixel simulated keyboard inset; it checks that Save is reachable and OK closes a long summary. For a release build, run `flutter build web`. Actual mobile keyboard behavior should also be checked on the device used for the demo.
+
+Sources: [official assignment](https://pbp.cs.ui.ac.id/en/assignments/individual/tugas-8.html), [Flutter navigation](https://docs.flutter.dev/cookbook/navigation/navigation-basics), [pushReplacement](https://api.flutter.dev/flutter/widgets/Navigator/pushReplacement.html), [Flutter form validation](https://docs.flutter.dev/cookbook/forms/validation).
+
 ## Tutorial 09: Navigation, layouts, and forms
 
-This implementation continues from [Assignment 7 commit a7627e5](https://github.com/Marcelm1806/myportofolio_mobile/commit/a7627e535450387e5b62b074768f3eec7740adbd). It preserves the personal content, theme, and project preview while adding the tutorial's new flow.
+This section describes the Tutorial 09 checkpoint, which continued from [Assignment 7 commit a7627e5](https://github.com/Marcelm1806/myportofolio_mobile/commit/a7627e535450387e5b62b074768f3eec7740adbd). It preserves the personal content, theme, and project preview while adding the tutorial's new flow.
 
 | Tutorial element | Implementation |
 | --- | --- |
@@ -133,7 +165,10 @@ References: [official Tutorial 09](https://pbp.cs.ui.ac.id/en/tutorial/tutorial-
 | Check whether Assignment 7 is due and continue from my mobile repository using the usual patch workflow. | ChatGPT/Codex read the course specification and inspected the public Tutorial 08 commit before making changes. |
 | Work from the existing portfolio and prepare the assignment as a patch. | The assistant drafted the Flutter widgets, local preview, tests, and README. It matched the Flutter/Dart versions to the repository and checked the prepared changes there. |
 | Continue with the linked Tutorial 09 using the usual patch workflow. | ChatGPT/Codex checked the live course page and GitHub base, adapted the drawer and form to the existing theme, updated imports, added flow tests, and drafted this documentation. |
+| Continue with Assignment 8 using our usual patch workflow; use the supplied assignment PDF. | ChatGPT/Codex compared the brief with the existing Tutorial 09 code and the Django Education fields. It drafted the form, validators, navigation changes, tests and English reflections, and ran the automated checks. |
 
 The existing Tutorial 08 commit and the Assignment 7 patch are separate. The starting code still contained sample identity fields and the default counter test; keeping the tutorial structure did not mean keeping those placeholders. The tests now exercise this portfolio's own buttons and layout. Automated checks cover the Flutter build and simulated widget interactions; I still review the interface on my device and check that I can explain the code and the reflection answers before submitting.
 
 For Tutorial 09, the form resets its backing values as well as its visible fields. A second-submission test checks that old optional text and a previous category do not reappear. The generated patch was also checked against the exact public base commit. Automated tests do not verify keyboard behaviour or appearance on my Mac, and patch preparation does not submit anything to SCELE.
+
+For Assignment 8, the indexed course timetable and the current brief did not agree; the PDF supplied for this semester was used for the checklist and deadline. Another point that needed checking was the drawer: always replacing a form with a new Home would leave two Homes after entering from a card. The implementation reuses the original route in that case, and a test checks its identity. Matching the Django model also meant entering years rather than inventing exact calendar dates. These are concrete checks on the generated draft; tests do not establish that a physical phone was used or that a commit was submitted.

@@ -1,0 +1,23 @@
+import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/screens/education_form.dart';
+import 'package:myportofolio_mobile/screens/menu.dart';
+import 'package:myportofolio_mobile/screens/project_form.dart';
+
+/// The card and drawer must open the same screen, even if a label changes.
+enum PortfolioPage {
+  home('Home', Icons.home_outlined),
+  addProject('Add Project', Icons.add_circle_outline),
+  addEducation('Add Education', Icons.school_outlined);
+
+  const PortfolioPage(this.label, this.icon);
+  final String label;
+  final IconData icon;
+
+  MaterialPageRoute<void> route() => MaterialPageRoute<void>(
+    builder: (_) => switch (this) {
+      PortfolioPage.home => const MyHomePage(),
+      PortfolioPage.addProject => const ProjectFormPage(),
+      PortfolioPage.addEducation => const EducationFormPage(),
+    },
+  );
+}

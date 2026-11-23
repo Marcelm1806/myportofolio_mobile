@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myportofolio_mobile/main.dart';
+import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/widgets/info_card.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/widgets/project_card.dart';
 
-const _actions = ['View Projects', 'Add Project', 'Logout'];
+const _actions = ['View Projects', 'Add Project', 'Add Education', 'Logout'];
 
 void _setViewport(WidgetTester tester, Size size, {double textScale = 1}) {
   tester.view.devicePixelRatio = 1;
@@ -41,7 +42,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
 
-    expect(find.byType(ItemCard), findsNWidgets(3));
+    expect(find.byType(ItemCard), findsNWidgets(_actions.length));
     final colors = <Color>{};
     for (final name in _actions) {
       final card = find.widgetWithText(ItemCard, name);
@@ -65,14 +66,22 @@ void main() {
       await tester.pumpWidget(const MyApp());
 
       for (final name in _actions) {
-        await tester.tap(find.text(name));
+        final card = find.widgetWithText(ItemCard, name);
+        await tester.ensureVisible(card);
+        await tester.pumpAndSettle();
+        await tester.tap(card);
         await tester.pumpAndSettle();
 
         expect(find.byType(SnackBar), findsOneWidget);
         expect(find.text('You pressed the $name button!'), findsOneWidget);
         expect(find.byType(BottomSheet), findsNothing);
-        if (name == 'Add Project') {
-          expect(find.byType(ProjectFormPage), findsOneWidget);
+        if (name == 'Add Project' || name == 'Add Education') {
+          expect(
+            find.byType(
+              name == 'Add Project' ? ProjectFormPage : EducationFormPage,
+            ),
+            findsOneWidget,
+          );
           await tester.tap(find.byTooltip('Back to portfolio'));
           await tester.pumpAndSettle();
         }

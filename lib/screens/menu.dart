@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/models/item_homepage.dart';
-import 'package:myportofolio_mobile/screens/project_form.dart';
+import 'package:myportofolio_mobile/navigation/portfolio_page.dart';
 import 'package:myportofolio_mobile/widgets/info_card.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 import 'package:myportofolio_mobile/widgets/project_card.dart';
@@ -14,19 +14,21 @@ class MyHomePage extends StatelessWidget {
     icon: Icons.folder_open_rounded,
     color: Color(0xFF254C62),
   );
-  static const _items = [
-    _viewProjects,
-    ItemHomepage(
-      name: 'Add Project',
-      icon: Icons.add_circle_outline_rounded,
-      color: Color(0xFF315744),
-    ),
-    ItemHomepage(
-      name: 'Logout',
-      icon: Icons.logout_rounded,
-      color: Color(0xFF9A3F2C),
-    ),
-  ];
+  static const _addProject = ItemHomepage(
+    name: 'Add Project',
+    icon: Icons.add_circle_outline_rounded,
+    color: Color(0xFF315744),
+  );
+  static const _addEducation = ItemHomepage(
+    name: 'Add Education',
+    icon: Icons.school_outlined,
+    color: Color(0xFF584167),
+  );
+  static const _logout = ItemHomepage(
+    name: 'Logout',
+    icon: Icons.logout_rounded,
+    color: Color(0xFF9A3F2C),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -75,20 +77,25 @@ class MyHomePage extends StatelessWidget {
                   const SizedBox(height: 10),
                   _CardGroup(
                     children: [
-                      for (final item in _items)
-                        ItemCard(
-                          item,
-                          onNavigate: item.name == 'Add Project'
-                              ? () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const ProjectFormPage(),
-                                  ),
-                                )
-                              : null,
-                          onPreview: item == _viewProjects
-                              ? () => showProjectPreview(context)
-                              : null,
+                      ItemCard(
+                        _viewProjects,
+                        onPreview: () => showProjectPreview(context),
+                      ),
+                      ItemCard(
+                        _addProject,
+                        onNavigate: () => Navigator.push(
+                          context,
+                          PortfolioPage.addProject.route(),
                         ),
+                      ),
+                      ItemCard(
+                        _addEducation,
+                        onNavigate: () => Navigator.push(
+                          context,
+                          PortfolioPage.addEducation.route(),
+                        ),
+                      ),
+                      const ItemCard(_logout),
                     ],
                   ),
                   const SizedBox(height: 24),
@@ -164,26 +171,21 @@ class _CardGroup extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Let long labels and large accessibility text grow vertically.
-        final fitsInRow =
-            constraints.maxWidth >= 320 &&
-            MediaQuery.textScalerOf(context).scale(14) <= 17;
-        if (fitsInRow) {
-          return Row(
-            children: [
-              for (var index = 0; index < children.length; index++) ...[
-                if (index > 0) const SizedBox(width: gap),
-                Expanded(child: children[index]),
-              ],
-            ],
-          );
+        final int columns;
+        if (constraints.maxWidth < 320 ||
+            MediaQuery.textScalerOf(context).scale(14) > 17) {
+          columns = 1;
+        } else if (children.length == 4 && constraints.maxWidth < 560) {
+          columns = 2;
+        } else {
+          columns = children.length;
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
           children: [
-            for (var index = 0; index < children.length; index++) ...[
-              if (index > 0) const SizedBox(height: gap),
-              children[index],
-            ],
+            for (final child in children) SizedBox(width: width, child: child),
           ],
         );
       },

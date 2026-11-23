@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:myportofolio_mobile/screens/menu.dart';
-import 'package:myportofolio_mobile/screens/project_form.dart';
-
-enum PortfolioPage { home, addProject }
+import 'package:myportofolio_mobile/navigation/portfolio_page.dart';
 
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key, required this.currentPage});
@@ -14,13 +11,13 @@ class LeftDrawer extends StatelessWidget {
     // Close the drawer first. Choosing the current entry needs no new route.
     navigator.pop();
     if (page == currentPage) return;
-    navigator.pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => page == PortfolioPage.home
-            ? const MyHomePage()
-            : const ProjectFormPage(),
-      ),
-    );
+    // Only Home pushes a form. If it is underneath, reuse the original Home
+    // (and its scroll position) instead of stacking a second copy of it.
+    if (page == PortfolioPage.home && navigator.canPop()) {
+      navigator.popUntil((route) => route.isFirst);
+      return;
+    }
+    navigator.pushReplacement(page.route());
   }
 
   @override
@@ -50,25 +47,20 @@ class LeftDrawer extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Explore projects and share your work.',
+                    'Projects and education',
                     style: TextStyle(color: colors.onPrimary),
                   ),
                 ],
               ),
             ),
           ),
-          ListTile(
-            leading: const Icon(Icons.home_outlined),
-            title: const Text('Home'),
-            selected: currentPage == PortfolioPage.home,
-            onTap: () => _navigate(context, PortfolioPage.home),
-          ),
-          ListTile(
-            leading: const Icon(Icons.add_circle_outline),
-            title: const Text('Add Project'),
-            selected: currentPage == PortfolioPage.addProject,
-            onTap: () => _navigate(context, PortfolioPage.addProject),
-          ),
+          for (final page in PortfolioPage.values)
+            ListTile(
+              leading: Icon(page.icon),
+              title: Text(page.label),
+              selected: page == currentPage,
+              onTap: () => _navigate(context, page),
+            ),
         ],
       ),
     );
