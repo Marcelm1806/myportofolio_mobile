@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/models/item_homepage.dart';
 
 class ItemCard extends StatelessWidget {
-  const ItemCard(this.item, {super.key, this.onPreview, this.onNavigate});
+  const ItemCard(this.item, {super.key, this.onNavigate});
 
   final ItemHomepage item;
-  final VoidCallback? onPreview;
   final VoidCallback? onNavigate;
 
   void _showFeedback(BuildContext context) {
-    final preview = onPreview;
     // Replace an old message rather than queueing one for every quick tap.
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
@@ -17,9 +15,6 @@ class ItemCard extends StatelessWidget {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           content: Text('You pressed the ${item.name} button!'),
-          action: preview == null
-              ? null
-              : SnackBarAction(label: 'Preview', onPressed: preview),
         ),
       );
   }

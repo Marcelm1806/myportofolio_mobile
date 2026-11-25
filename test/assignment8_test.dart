@@ -6,6 +6,8 @@ import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/widgets/project_card.dart';
 
+import 'support/portfolio_harness.dart';
+
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
 final _educationCard = find.widgetWithText(ItemCard, 'Add Education');
 
@@ -62,7 +64,7 @@ void main() {
   testWidgets(
     'one drawer works across all screens; selecting the current entry keeps the draft',
     (tester) async {
-      await tester.pumpWidget(const MyApp());
+      await start(tester, (request) async => jsonResponse({'token': 'owner'}));
       await _drawerTo(tester, 'Add Education');
       expect(
         Navigator.of(tester.element(find.byType(EducationFormPage))).canPop(),
@@ -72,6 +74,7 @@ void main() {
       await _drawerTo(tester, 'Add Education');
       expect(find.text('Mannheim'), findsOneWidget);
       await _drawerTo(tester, 'Add Project');
+      await signIn(tester);
       expect(find.byType(ProjectFormPage), findsOneWidget);
       await _drawerTo(tester, 'Add Education');
       await _drawerTo(tester, 'Home');

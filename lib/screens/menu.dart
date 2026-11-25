@@ -6,6 +6,10 @@ import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 import 'package:myportofolio_mobile/widgets/project_card.dart';
 import 'package:myportofolio_mobile/widgets/project_preview.dart';
 
+import 'package:provider/provider.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+
 class MyHomePage extends StatelessWidget {
   const MyHomePage({super.key});
 
@@ -23,6 +27,11 @@ class MyHomePage extends StatelessWidget {
     name: 'Add Education',
     icon: Icons.school_outlined,
     color: Color(0xFF584167),
+  );
+  static const _login = ItemHomepage(
+    name: 'Login',
+    icon: Icons.login_rounded,
+    color: Color(0xFF9A3F2C),
   );
   static const _logout = ItemHomepage(
     name: 'Logout',
@@ -79,14 +88,22 @@ class MyHomePage extends StatelessWidget {
                     children: [
                       ItemCard(
                         _viewProjects,
-                        onPreview: () => showProjectPreview(context),
+                        onNavigate: () => Navigator.push(
+                          context,
+                          PortfolioPage.projects.route(),
+                        ),
                       ),
                       ItemCard(
                         _addProject,
-                        onNavigate: () => Navigator.push(
-                          context,
-                          PortfolioPage.addProject.route(),
-                        ),
+                        onNavigate: () async {
+                          if (await ensureLoggedIn(context) &&
+                              context.mounted) {
+                            Navigator.push(
+                              context,
+                              PortfolioPage.addProject.route(),
+                            );
+                          }
+                        },
                       ),
                       ItemCard(
                         _addEducation,
@@ -95,7 +112,12 @@ class MyHomePage extends StatelessWidget {
                           PortfolioPage.addEducation.route(),
                         ),
                       ),
-                      const ItemCard(_logout),
+                      ItemCard(
+                        context.watch<AuthState>().isLoggedIn
+                            ? _logout
+                            : _login,
+                        onNavigate: () => toggleSession(context),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 24),

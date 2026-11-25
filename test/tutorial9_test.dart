@@ -1,182 +1,134 @@
+// The Tutorial 9 form now publishes through Tutorial 10's authenticated API.
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:myportofolio_mobile/main.dart';
-import 'package:myportofolio_mobile/screens/menu.dart';
+import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/screens/project_form.dart';
+import 'package:myportofolio_mobile/screens/login_screen.dart';
+import 'package:myportofolio_mobile/widgets/project_card.dart';
 
-Finder _field(String key) => find.byKey(ValueKey(key));
+import 'support/portfolio_harness.dart';
 
-void _viewport(WidgetTester tester, Size size, {double textScale = 1}) {
-  tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = size;
-  tester.platformDispatcher.textScaleFactorTestValue = textScale;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+final addCard = find.widgetWithText(ItemCard, 'Add Project');
+Finder field(String key) => find.byKey(ValueKey('project-$key'));
+
+Future<void> fill(WidgetTester tester, String key, String value) async {
+  await tester.ensureVisible(field(key));
+  await tester.enterText(field(key), value);
 }
 
-Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder);
-  await tester.pumpAndSettle();
-  await tester.tap(finder);
-  await tester.pumpAndSettle();
-}
-
-Future<void> _type(WidgetTester tester, String key, String value) async {
-  final field = _field(key);
-  await tester.ensureVisible(field);
-  await tester.enterText(field, value);
-  await tester.pumpAndSettle();
-}
-
-Future<void> _openForm(WidgetTester tester) async {
-  await tester.pumpWidget(const MyApp());
-  await _tapVisible(tester, find.text('Add Project'));
+Future<void> openAndFill(WidgetTester tester) async {
+  await tapVisible(tester, addCard);
+  expect(find.byType(LoginScreen), findsOneWidget);
+  await signIn(tester);
   expect(find.byType(ProjectFormPage), findsOneWidget);
-  // Let the card's transient feedback dismiss before tapping the bottom Save.
-  await tester.pump(const Duration(seconds: 4));
+  await tester.pump(const Duration(seconds: 5));
   await tester.pumpAndSettle();
+  await fill(tester, 'title', '  Demo project  ');
+  await fill(tester, 'description', 'Shared portfolio');
+  await fill(tester, 'stack', 'Flutter');
+  await fill(tester, 'url', 'https://example.org/demo');
 }
 
 void main() {
-  testWidgets('Add Project pushes a route; Back returns to the same menu', (
+  testWidgets('cancelled login returns home without opening the form', (
     tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
-    final home = tester.element(find.byType(MyHomePage));
-    await _tapVisible(tester, find.text('Add Project'));
-    final context = tester.element(find.byType(ProjectFormPage));
-    expect(Navigator.of(context).canPop(), isTrue);
-    expect(find.text('You pressed the Add Project button!'), findsOneWidget);
+    await start(tester, (_) async => fail('No request expected'));
+    await tapVisible(tester, addCard);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(tester.element(find.byType(MyHomePage)), same(home));
+    expect(addCard, findsOneWidget);
     expect(find.byType(ProjectFormPage), findsNothing);
   });
-
-  testWidgets('drawer switches screens by replacement and closes itself', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const MyApp());
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    var drawer = find.byType(Drawer);
-    await tester.tap(
-      find.descendant(of: drawer, matching: find.text('Add Project')),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ProjectFormPage), findsOneWidget);
-    var context = tester.element(find.byType(ProjectFormPage));
-    expect(Navigator.of(context).canPop(), isFalse);
-    expect(
-      tester.state<ScaffoldState>(find.byType(Scaffold)).isDrawerOpen,
-      isFalse,
-    );
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    drawer = find.byType(Drawer);
-    final selected = tester.widget<ListTile>(
-      find.descendant(
-        of: drawer,
-        matching: find.widgetWithText(ListTile, 'Add Project'),
-      ),
-    );
-    expect(selected.selected, isTrue);
-    await tester.tap(find.descendant(of: drawer, matching: find.text('Home')));
-    await tester.pumpAndSettle();
-
-    context = tester.element(find.byType(MyHomePage));
-    expect(Navigator.of(context).canPop(), isFalse);
-    expect(find.byType(ProjectFormPage), findsNothing);
-    expect(find.text('2606816592'), findsOneWidget);
-  });
-
-  testWidgets('blank and whitespace-only fields cannot open confirmation', (
-    tester,
-  ) async {
-    await _openForm(tester);
-    await _type(tester, 'project-name', '   ');
-    await _tapVisible(tester, find.text('Save'));
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Enter a project name.'), findsOneWidget);
-    expect(find.text('Enter a project description.'), findsOneWidget);
-
-    await _type(tester, 'project-name', 'My project');
-    await _type(tester, 'project-description', '  ');
-    await _tapVisible(tester, find.text('Save'));
-    expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Enter a project name.'), findsNothing);
-    expect(find.text('Enter a project description.'), findsOneWidget);
-    final nameState = tester.state<FormFieldState<String>>(
-      _field('project-name'),
-    );
-    expect(nameState.value, 'My project');
-  });
-
   testWidgets(
-    'confirmation shows all values; OK resets fields and backing state',
+    'form validates URLs and preserves a draft; only a 201 confirms the save',
     (tester) async {
-      _viewport(tester, const Size(900, 1000));
-      await _openForm(tester);
-      await _type(tester, 'project-name', '  Vehicle analytics  ');
-      await _type(tester, 'project-description', 'Diagnostic data analysis');
-      await _tapVisible(tester, _field('project-category'));
-      await tester.tap(find.text('Data Science').last);
-      await tester.pumpAndSettle();
-      await _type(tester, 'project-technologies', 'Python, SQL');
-      await _type(tester, 'project-link', 'https://example.com/project');
-      await _tapVisible(tester, find.text('Save'));
-
-      for (final value in [
-        'Project Name: Vehicle analytics',
-        'Description: Diagnostic data analysis',
-        'Category: Data Science',
-        'Technologies: Python, SQL',
-        'Link: https://example.com/project',
-      ]) {
-        expect(find.text(value), findsOneWidget);
-      }
-      expect(find.text('Project added successfully!'), findsOneWidget);
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-
-      for (final key in [
-        'project-name',
-        'project-description',
-        'project-technologies',
-        'project-link',
-      ]) {
-        expect(
-          tester.state<FormFieldState<String>>(_field(key)).value ?? '',
-          '',
-        );
-      }
+      var creates = 0;
+      var loginCalls = 0;
+      await start(tester, (r) async {
+        if (r.url.path.endsWith('/auth/token/')) {
+          loginCalls++;
+          return jsonResponse({'token': 'owner'});
+        }
+        expect(r.method, 'POST');
+        expect(r.url.path, '/api/v1/projects/');
+        expect(r.headers['Authorization'], 'Token owner');
+        final data = jsonDecode(r.body) as Map<String, dynamic>;
+        expect(data['title'], 'Demo project');
+        expect(data.containsKey('id'), isFalse);
+        expect(data['project_image_url'], '');
+        creates++;
+        if (creates == 1) return jsonResponse({}, 403);
+        return jsonResponse({...data, 'id': 'server-id'}, 201);
+      });
+      await openAndFill(tester);
+      await fill(tester, 'image', 'not a URL');
+      await tapVisible(tester, find.text('Save'));
       expect(
-        tester.state<FormFieldState<String>>(_field('project-category')).value,
-        'Web Development',
+        find.text('Enter a full http:// or https:// URL.'),
+        findsOneWidget,
       );
-      await _type(tester, 'project-name', 'Second project');
-      await _type(tester, 'project-description', 'Only required fields');
-      await _tapVisible(tester, find.text('Save'));
-      expect(find.text('Category: Web Development'), findsOneWidget);
-      expect(find.text('Technologies: Not provided'), findsOneWidget);
-      expect(find.text('Link: Not provided'), findsOneWidget);
-      expect(find.textContaining('Python, SQL'), findsNothing);
+      expect(creates, 0);
+      await fill(tester, 'image', '');
+      await tapVisible(tester, find.text('Save'));
+      expect(
+        find.text('Only the portfolio owner can add projects.'),
+        findsOneWidget,
+      );
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Save'));
+      expect(find.text('Project added successfully!'), findsOneWidget);
+      await tapVisible(tester, find.text('OK'));
+      expect(
+        tester.state<FormFieldState<String>>(field('title')).value ?? '',
+        '',
+      );
+      expect(loginCalls, 1);
     },
   );
-
-  testWidgets('form and confirmation remain scrollable with large text', (
+  testWidgets('401 reopens login and never double-posts a pending project', (
     tester,
   ) async {
-    _viewport(tester, const Size(320, 640), textScale: 1.8);
-    await _openForm(tester);
-    await _type(tester, 'project-name', 'Accessible project');
-    await _type(tester, 'project-description', 'Long description. ' * 30);
-    await _tapVisible(tester, find.text('Save'));
-    expect(find.byType(AlertDialog), findsOneWidget);
-    await _tapVisible(tester, find.text('OK'));
+    var logins = 0;
+    var creates = 0;
+    await start(tester, (r) async {
+      if (r.url.path.endsWith('/auth/token/')) {
+        return jsonResponse({'token': 'key-${++logins}'});
+      }
+      expect(r.headers['Authorization'], 'Token key-${creates + 1}');
+      creates++;
+      if (creates == 1) return jsonResponse({}, 401);
+      return jsonResponse(jsonDecode(r.body), 201);
+    });
+    await openAndFill(tester);
+    await tapVisible(tester, find.text('Save'));
+    expect(find.byType(LoginScreen), findsOneWidget);
+    await signIn(tester);
     expect(find.byType(AlertDialog), findsNothing);
-    expect(tester.takeException(), isNull);
+    expect(creates, 1);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Save'));
+    expect(find.text('Project added successfully!'), findsOneWidget);
+    expect(logins, 2);
   });
+  testWidgets(
+    'failed login leaves the password obscured and an actionable error',
+    (tester) async {
+      await start(tester, (_) async => http.Response('{}', 400));
+      await tapVisible(tester, addCard);
+      await tapVisible(tester, find.widgetWithText(FilledButton, 'Log in'));
+      expect(find.text('Enter your username.'), findsOneWidget);
+      await signIn(tester);
+      expect(find.text('Username or password is incorrect.'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField).last).obscureText,
+        isTrue,
+      );
+    },
+  );
 }

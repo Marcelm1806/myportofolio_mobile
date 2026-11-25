@@ -1,6 +1,6 @@
 # MyPortfolio Mobile
 
-A Flutter companion to my [Django portfolio](https://github.com/Marcelm1806/myportofolio), built for Platform-Based Programming at Universitas Indonesia. The home screen shows my student information, a portfolio action menu, and an offline preview of selected work. The shared drawer also opens two forms: Projects (Tutorial 09) and Education (Assignment 8). Both let users review an entry locally.
+A Flutter companion to my [Django portfolio](https://github.com/Marcelm1806/myportofolio), built for Platform-Based Programming at Universitas Indonesia. Projects come from Django. Anyone can browse them, and the portfolio owner can publish from the app. The Education form is still the local Assignment 8 preview.
 
 - **Name:** Marcel Mikula
 - **NPM:** 2606816592
@@ -10,19 +10,28 @@ A Flutter companion to my [Django portfolio](https://github.com/Marcelm1806/mypo
 
 ## Run locally
 
-Use the Flutter SDK from Tutorial 08. This repository was created with Flutter 3.47.9 and Dart 3.13.7. Run the following commands from the project root with Flutter on your PATH:
+Use Flutter 3.47.9 / Dart 3.13.7. Start the [matching Django backend](https://github.com/Marcelm1806/myportofolio/tree/feature/tutorial_10_integration) after installing its requirements and applying migrations. An empty database is valid. For a new demo database you can load the backend's `main/projects.json` fixture; use an existing owner or `python manage.py createsuperuser` for the write flow.
 
 ```sh
-flutter pub get
+flutter pub get --enforce-lockfile
+dart run build_runner build
 flutter analyze
 flutter test
-flutter devices
-flutter run -d chrome
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
 ```
 
-To run on a configured iOS simulator or Android emulator, use its device ID from `flutter devices` in place of `chrome`. The current app needs no Django server, account, or external API. Tutorial 09 and Assignment 8 use the existing Flutter SDK dependencies.
+On an Android emulator, run `flutter run` (or `flutter run -d <emulator-id>`). The default API origin is `http://10.0.2.2:8000`. For a physical phone use `--dart-define=API_BASE_URL=https://your-backend.example` with your own reachable HTTPS backend. Use an origin, without `/api/v1/`. Android permits local HTTP only on the loopback/emulator hosts. For deployed Flutter Web, allow the exact frontend origin on Django via `CORS_ALLOWED_ORIGINS`.
 
-On the home screen, check the NPM, Name, and Class cards. Tap each colored action and look for `You pressed the [Button Name] button!`. Tap **Preview** on the View Projects message, or **Browse project notes**, to see the three entries. Add Project opens the tutorial form. Add Education opens the academic record form; review the values with **Save**, then use **OK** to return to the filled form. Neither preview writes to a database. Logout still only shows feedback. Try a narrow window and larger system text to check the scrollable layout.
+## Tutorial 10: projects over HTTP
+
+1. **View Projects** loads the public Django list. Tap a card to see its description, technology stack, URLs and ID. If an image exists, the detail screen displays it. Pull down or tap Refresh to fetch current data; a failed request offers Retry.
+2. **Add Project** (card or drawer) asks guests to log in. Fill in title, description, tech stack and a project URL; the image URL is optional. A success dialog appears only after the API returns **201 Created**. The new row can be read from the public list after logout.
+3. **Login / Logout** in the drawer and on the home screen share a `ChangeNotifier`. Tokens live in memory; a restart asks for login again. Logout calls Django to revoke the token. **401** asks for login again without discarding or resending the draft; **403** means the account lacks owner permission.
+4. **Browse project notes** is the original offline highlight. **Add Education** retains the Assignment 8 review dialog. Neither supplies data to the live project feed.
+
+`lib/models/project.dart` uses `json_serializable`. `id` is server-assigned and omitted from POST. An absent or null `project_image_url` becomes an empty string. The backend exposes `summary` as `description` and `technologies` as `tech_stack` for this client. Run the generator after cloning or editing the model; `*.g.dart` is intentionally ignored.
+
+The workflow in `.github/workflows/main.yaml` runs on the tutorial branch, on main, and on pull requests. The reusable Very Good workflow generates the model, checks formatting, analyzes the app, and runs tests with coverage. Its dependent `build_apk` job regenerates the model, compiles the release APK and uploads `app-release-apk`. The optional GitHub Actions repository variable `API_BASE_URL` sets the target backend at build time; without it the APK targets the Android emulator. The app is signed using the starter project's development key for this course build.
 
 ## Code map
 
@@ -35,12 +44,15 @@ On the home screen, check the NPM, Name, and Class cards. Tap each colored actio
 | `lib/widgets/project_card.dart` | Tappable action card, feedback, and an optional navigation callback |
 | `lib/widgets/project_preview.dart` | Featured-project summary and scrollable preview sheet |
 | `lib/widgets/left_drawer.dart` | Shared drawer, selected destination, and return-to-Home behavior |
-| `lib/navigation/portfolio_page.dart` | The three destinations and the route used by both navigation entry points |
+| `lib/navigation/portfolio_page.dart` | Portfolio destinations and the route used by both navigation entry points |
 | `lib/screens/education_form.dart` | Education fields, inline errors, live study period and review dialog |
 | `lib/models/education_rules.dart` | Plain Dart field validators and study-period formatting, independent of Flutter widgets |
 | `lib/screens/project_form.dart` | Stateful project form, validation, and data confirmation |
-| `test/widget_test.dart` | Checks identity, color/contrast, all four action messages, project preview, and narrow layout with large text |
-| `test/tutorial9_test.dart` | Push/pop, drawer replacement, validation, confirmation, reset, and a narrow project form at large text size |
+| `lib/services/api_client.dart`, `lib/services/auth_state.dart` | JSON requests, status handling and in-memory login state |
+| `lib/screens/project_list_screen.dart`, `lib/screens/project_detail_screen.dart` | Public list and project detail |
+| `test/tutorial10_test.dart` | Serialization, refresh/retry, navigation and token lifecycle |
+| `test/widget_test.dart` | Checks identity, contrast, offline notes, and a narrow layout with large text |
+| `test/tutorial9_test.dart` | The upgraded Tutorial 9 form: login, validation, server confirmation, permissions, expired tokens and draft recovery |
 | `test/education_rules_test.dart`, `test/assignment8_test.dart` | Education rule boundaries, both navigation paths, recovery from errors, summaries, and keyboard-sized layouts |
 
 The action colors are assigned once in the `ItemHomepage` data and used by the same `ItemCard` widget. `LayoutBuilder` uses the available content width, and the four action cards wrap into two columns on a typical phone and one at very narrow widths or large text sizes. The design reuses the cream, dark ink, and terracotta tones of the web portfolio; the action surfaces use blue, green, plum, and rust.
@@ -55,8 +67,9 @@ At the Assignment 7 checkpoint on Flutter 3.47.9, analysis found no issues, all 
 | Assignment 7 | Replaced sample identity data, styled each action through the model, added the local preview and adaptive layout, replaced the starter counter test, and documented the implementation. |
 | Tutorial 09 | Continued from Assignment 7, added the drawer and project form, and refactored screens and the action card. [Tutorial 09 commit](https://github.com/Marcelm1806/myportofolio_mobile/commit/96a21321eacc18f30e9c205ae322bf215f8b1ecb) |
 | Assignment 8 | Added the Education form for the same section as the Django portfolio; covered navigation, year and URL validation, and reviewing entries on a phone. |
+| Tutorial 10 | Integrated project reads and owner writes with Django, added token login/logout and an APK workflow. |
 
-Assignment 7's deadline was November 16, 2026, 23:59 WIB. Assignment 8 is due on **November 23, 2026 at 23:59 WIB**; it requires Tutorial 09 to have been completed by November 18 at 23:59 WIB. Submit the final public **commit URL** in the Assignment 8 slot in SCELE.
+Assignment 7's deadline was November 16, 2026, 23:59 WIB. Assignment 8 was due on **November 23, 2026 at 23:59 WIB**; it requires Tutorial 09 to have been completed by November 18 at 23:59 WIB. Submit the final public **commit URL** in the Assignment 8 slot in SCELE.
 
 ## Reflections
 
@@ -172,3 +185,6 @@ The existing Tutorial 08 commit and the Assignment 7 patch are separate. The sta
 For Tutorial 09, the form resets its backing values as well as its visible fields. A second-submission test checks that old optional text and a previous category do not reappear. The generated patch was also checked against the exact public base commit. Automated tests do not verify keyboard behaviour or appearance on my Mac, and patch preparation does not submit anything to SCELE.
 
 For Assignment 8, the indexed course timetable and the current brief did not agree; the PDF supplied for this semester was used for the checklist and deadline. Another point that needed checking was the drawer: always replacing a form with a new Home would leave two Homes after entering from a card. The implementation reuses the original route in that case, and a test checks its identity. Matching the Django model also meant entering years rather than inventing exact calendar dates. These are concrete checks on the generated draft; tests do not establish that a physical phone was used or that a commit was submitted.
+
+
+For Tutorial 10, Codex helped implement the Flutter and Django patches and test them together. The test database was temporary; no account credentials or deployed student data are included. The GitHub APK job must be checked on the submitted commit.

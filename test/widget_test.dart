@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myportofolio_mobile/main.dart';
-import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/widgets/info_card.dart';
-import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/widgets/project_card.dart';
 
-const _actions = ['View Projects', 'Add Project', 'Add Education', 'Logout'];
+const _actions = ['View Projects', 'Add Project', 'Add Education', 'Login'];
 
 void _setViewport(WidgetTester tester, Size size, {double textScale = 1}) {
   tester.view.devicePixelRatio = 1;
@@ -60,43 +58,15 @@ void main() {
     expect(colors, hasLength(_actions.length));
   });
 
-  testWidgets(
-    'all actions show the matching SnackBar and replace old feedback',
-    (tester) async {
-      await tester.pumpWidget(const MyApp());
-
-      for (final name in _actions) {
-        final card = find.widgetWithText(ItemCard, name);
-        await tester.ensureVisible(card);
-        await tester.pumpAndSettle();
-        await tester.tap(card);
-        await tester.pumpAndSettle();
-
-        expect(find.byType(SnackBar), findsOneWidget);
-        expect(find.text('You pressed the $name button!'), findsOneWidget);
-        expect(find.byType(BottomSheet), findsNothing);
-        if (name == 'Add Project' || name == 'Add Education') {
-          expect(
-            find.byType(
-              name == 'Add Project' ? ProjectFormPage : EducationFormPage,
-            ),
-            findsOneWidget,
-          );
-          await tester.tap(find.byTooltip('Back to portfolio'));
-          await tester.pumpAndSettle();
-        }
-      }
-    },
-  );
-
-  testWidgets('preview from the View Projects SnackBar opens and closes', (
+  testWidgets('the spotlight still opens the offline notes separately', (
     tester,
   ) async {
     _setViewport(tester, const Size(390, 844));
     await tester.pumpWidget(const MyApp());
-    await tester.tap(find.text('View Projects'));
+    final notes = find.text('Browse project notes');
+    await tester.ensureVisible(notes);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Preview'));
+    await tester.tap(notes);
     await tester.pumpAndSettle();
 
     final sheet = find.byType(BottomSheet);
@@ -124,16 +94,16 @@ void main() {
     await tester.pumpWidget(const MyApp());
 
     final view = find.widgetWithText(ItemCard, 'View Projects');
-    final logout = find.widgetWithText(ItemCard, 'Logout');
+    final logout = find.widgetWithText(ItemCard, 'Login');
     expect(tester.getTopLeft(view).dx, tester.getTopLeft(logout).dx);
     expect(tester.getTopLeft(view).dy, lessThan(tester.getTopLeft(logout).dy));
 
     await tester.ensureVisible(logout);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Logout'));
+    await tester.tap(find.text('Login'));
     await tester.pumpAndSettle();
 
-    expect(find.text('You pressed the Logout button!'), findsOneWidget);
+    expect(find.text('Portfolio login'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

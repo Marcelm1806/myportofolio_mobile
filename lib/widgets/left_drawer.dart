@@ -1,16 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/navigation/portfolio_page.dart';
 
+import 'package:provider/provider.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key, required this.currentPage});
 
   final PortfolioPage currentPage;
 
-  void _navigate(BuildContext context, PortfolioPage page) {
+  Future<void> _navigate(BuildContext context, PortfolioPage page) async {
+    final pageContext = Scaffold.of(context).context;
     final navigator = Navigator.of(context);
     // Close the drawer first. Choosing the current entry needs no new route.
     navigator.pop();
-    if (page == currentPage) return;
+    if (page == PortfolioPage.addProject &&
+        !await ensureLoggedIn(pageContext)) {
+      return;
+    }
+    if (!navigator.mounted || !pageContext.mounted || page == currentPage) {
+      return;
+    }
     // Only Home pushes a form. If it is underneath, reuse the original Home
     // (and its scroll position) instead of stacking a second copy of it.
     if (page == PortfolioPage.home && navigator.canPop()) {
@@ -22,6 +33,7 @@ class LeftDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isLoggedIn = context.watch<AuthState>().isLoggedIn;
     final colors = Theme.of(context).colorScheme;
     return Drawer(
       child: ListView(
@@ -61,6 +73,15 @@ class LeftDrawer extends StatelessWidget {
               selected: page == currentPage,
               onTap: () => _navigate(context, page),
             ),
+          ListTile(
+            leading: Icon(isLoggedIn ? Icons.logout : Icons.login),
+            title: Text(isLoggedIn ? 'Logout' : 'Login'),
+            onTap: () {
+              final pageContext = Scaffold.of(context).context;
+              Navigator.pop(context);
+              toggleSession(pageContext);
+            },
+          ),
         ],
       ),
     );
