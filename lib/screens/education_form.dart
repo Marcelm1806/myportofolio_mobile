@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:myportofolio_mobile/models/education.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
 import 'package:myportofolio_mobile/models/education_rules.dart';
 import 'package:myportofolio_mobile/navigation/portfolio_page.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 
 class EducationFormPage extends StatefulWidget {
-  const EducationFormPage({super.key});
+  const EducationFormPage({super.key, this.returnToList = false});
+  final bool returnToList;
 
   @override
   State<EducationFormPage> createState() => _EducationFormPageState();
@@ -33,7 +39,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
   };
   bool _current = false;
   bool _showErrors = false;
-  bool _reviewing = false;
+  bool _saving = false;
 
   String _read(_Field field) => _keys[field]!.currentState?.value?.trim() ?? '';
 
@@ -50,6 +56,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
     padding: const EdgeInsets.only(bottom: 16),
     child: TextFormField(
       key: _keys[field],
+      enabled: !_saving,
       initialValue: initialValue,
       decoration: InputDecoration(
         labelText: field.label,
@@ -87,61 +94,90 @@ class _EducationFormPageState extends State<EducationFormPage> {
   }
 
   Future<void> _save() async {
-    if (_reviewing) return;
+    if (_saving) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) {
       setState(() => _showErrors = true);
       _revealFirstError();
       return;
     }
-    final values = [
-      ('Institution', _read(_Field.institution)),
-      ('Degree / programme', _read(_Field.degree)),
-      ('Start year', _read(_Field.start)),
-      ('End year', _current ? 'Not applicable' : _read(_Field.end)),
-      ('Currently studying', _current ? 'Yes' : 'No'),
-      ('Description', _read(_Field.description)),
-      ('Institution website', _read(_Field.website)),
-      ('Display order', _read(_Field.order)),
-    ];
-    setState(() => _reviewing = true);
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Education summary'),
-        scrollable: true,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (label, value) in values)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '$label: ',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      TextSpan(text: value.isEmpty ? 'Not provided' : value),
-                    ],
-                  ),
-                ),
-              ),
-            const Text('Preview only. Close to keep editing this entry.'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('OK'),
-          ),
+    final draft = Education(
+      institution: _read(_Field.institution),
+      degree: _read(_Field.degree),
+      startYear: int.parse(_read(_Field.start)),
+      endYear: _current ? null : int.parse(_read(_Field.end)),
+      isCurrent: _current,
+      description: _read(_Field.description),
+      website: _read(_Field.website),
+      displayOrder: int.parse(_read(_Field.order)),
+    );
+    final api = context.read<ApiClient>();
+    final auth = context.read<AuthState>();
+    String? token;
+    setState(() => _saving = true);
+    try {
+      if (!await ensureLoggedIn(context) || !mounted) return;
+      token = auth.token;
+      if (token == null) return;
+      final saved = await api.createEducation(draft, token: token);
+      if (!mounted) return;
+      await _confirm(saved);
+      if (!mounted) return;
+      if (widget.returnToList) {
+        Navigator.of(context).pop(true);
+      } else {
+        Navigator.of(context).pushReplacement(PortfolioPage.education.route());
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+      if (e.statusCode == 401 && token != null) {
+        auth.expireIfCurrent(token);
+        if (!auth.isLoggedIn && await ensureLoggedIn(context) && mounted) {
+          // The expiry notice has done its job; make Save immediately reachable.
+          ScaffoldMessenger.of(context).removeCurrentSnackBar();
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _confirm(Education saved) => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Education saved'),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (label, value) in [
+            ('Institution', saved.institution),
+            ('Degree / programme', saved.degree),
+            ('Start year', '${saved.startYear}'),
+            ('End year', saved.endYear?.toString() ?? 'Not applicable'),
+            ('Currently studying', saved.isCurrent ? 'Yes' : 'No'),
+            ('Description', saved.description),
+            ('Institution website', saved.website),
+            ('Display order', '${saved.displayOrder}'),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text('$label: ${value.isEmpty ? "Not provided" : value}'),
+            ),
         ],
       ),
-    );
-    if (mounted) setState(() => _reviewing = false);
-  }
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('View education list'),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +270,9 @@ class _EducationFormPageState extends State<EducationFormPage> {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Currently studying'),
                       value: _current,
-                      onChanged: (value) => setState(() => _current = value),
+                      onChanged: _saving
+                          ? null
+                          : (value) => setState(() => _current = value),
                     ),
                     const SizedBox(height: 8),
                     // Preserve a completed end year when trying the switch, but
@@ -292,7 +330,7 @@ class _EducationFormPageState extends State<EducationFormPage> {
                       action: TextInputAction.done,
                     ),
                     ElevatedButton.icon(
-                      onPressed: _reviewing ? null : _save,
+                      onPressed: _saving ? null : _save,
                       icon: const Icon(Icons.check_rounded),
                       label: const Text('Save'),
                     ),

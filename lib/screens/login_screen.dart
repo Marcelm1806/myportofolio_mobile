@@ -58,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Projects are public. Use your portfolio owner account to publish a new one.',
+                    'Projects and education are public. Use your portfolio owner account to add a record.',
                   ),
                   const SizedBox(height: 24),
                   TextFormField(

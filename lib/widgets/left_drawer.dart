@@ -15,8 +15,7 @@ class LeftDrawer extends StatelessWidget {
     final navigator = Navigator.of(context);
     // Close the drawer first. Choosing the current entry needs no new route.
     navigator.pop();
-    if (page == PortfolioPage.addProject &&
-        !await ensureLoggedIn(pageContext)) {
+    if (page.requiresLogin && !await ensureLoggedIn(pageContext)) {
       return;
     }
     if (!navigator.mounted || !pageContext.mounted || page == currentPage) {

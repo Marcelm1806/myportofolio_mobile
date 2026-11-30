@@ -23,6 +23,11 @@ class MyHomePage extends StatelessWidget {
     icon: Icons.add_circle_outline_rounded,
     color: Color(0xFF315744),
   );
+  static const _viewEducation = ItemHomepage(
+    name: 'View Education',
+    icon: Icons.school,
+    color: Color(0xFF285759),
+  );
   static const _addEducation = ItemHomepage(
     name: 'Add Education',
     icon: Icons.school_outlined,
@@ -106,11 +111,23 @@ class MyHomePage extends StatelessWidget {
                         },
                       ),
                       ItemCard(
-                        _addEducation,
+                        _viewEducation,
                         onNavigate: () => Navigator.push(
                           context,
-                          PortfolioPage.addEducation.route(),
+                          PortfolioPage.education.route(),
                         ),
+                      ),
+                      ItemCard(
+                        _addEducation,
+                        onNavigate: () async {
+                          if (await ensureLoggedIn(context) &&
+                              context.mounted) {
+                            Navigator.push(
+                              context,
+                              PortfolioPage.addEducation.route(),
+                            );
+                          }
+                        },
                       ),
                       ItemCard(
                         context.watch<AuthState>().isLoggedIn
@@ -197,10 +214,10 @@ class _CardGroup extends StatelessWidget {
         if (constraints.maxWidth < 320 ||
             MediaQuery.textScalerOf(context).scale(14) > 17) {
           columns = 1;
-        } else if (children.length == 4 && constraints.maxWidth < 560) {
+        } else if (children.length > 3 && constraints.maxWidth < 560) {
           columns = 2;
         } else {
-          columns = children.length;
+          columns = children.length > 3 ? 3 : children.length;
         }
         final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
         return Wrap(

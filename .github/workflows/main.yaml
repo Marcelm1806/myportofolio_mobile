@@ -2,7 +2,7 @@ name: Flutter CI and release APK
 
 on:
   push:
-    branches: [main, feature/tutorial_10_integration]
+    branches: [main, feature/tutorial_10_integration, feature/assignment_9_education]
   pull_request:
   workflow_dispatch:
 

@@ -1,12 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:myportofolio_mobile/main.dart';
+
+import 'dart:convert';
+
+import 'package:provider/provider.dart';
+import 'package:myportofolio_mobile/screens/education_list_screen.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/widgets/project_card.dart';
 
 import 'support/portfolio_harness.dart';
+
+Future<void> _startOwner(WidgetTester tester) async {
+  final records = <Map<String, dynamic>>[];
+  await start(tester, (request) async {
+    if (request.url.path == '/api/v1/auth/token/') {
+      return jsonResponse({'token': 'owner'});
+    }
+    if (request.method == 'POST') {
+      final row = jsonDecode(request.body) as Map<String, dynamic>;
+      records.add({...row, 'id': 'saved-record'});
+      return jsonResponse(records.last, 201);
+    }
+    return jsonResponse(records);
+  });
+  await tester
+      .element(find.byType(MyHomePage))
+      .read<AuthState>()
+      .login('marcel', 'test only');
+  await tester.pumpAndSettle();
+}
 
 Finder _field(String label) => find.widgetWithText(TextFormField, label);
 final _educationCard = find.widgetWithText(ItemCard, 'Add Education');
@@ -43,7 +68,7 @@ void main() {
   testWidgets(
     'both System Back and drawer Home restore the original Home after a card push',
     (tester) async {
-      await tester.pumpWidget(const MyApp());
+      await _startOwner(tester);
       final originalHome = tester.element(find.byType(MyHomePage));
       await _openCard(tester);
       expect(
@@ -64,7 +89,7 @@ void main() {
   testWidgets(
     'one drawer works across all screens; selecting the current entry keeps the draft',
     (tester) async {
-      await start(tester, (request) async => jsonResponse({'token': 'owner'}));
+      await _startOwner(tester);
       await _drawerTo(tester, 'Add Education');
       expect(
         Navigator.of(tester.element(find.byType(EducationFormPage))).canPop(),
@@ -74,7 +99,6 @@ void main() {
       await _drawerTo(tester, 'Add Education');
       expect(find.text('Mannheim'), findsOneWidget);
       await _drawerTo(tester, 'Add Project');
-      await signIn(tester);
       expect(find.byType(ProjectFormPage), findsOneWidget);
       await _drawerTo(tester, 'Add Education');
       await _drawerTo(tester, 'Home');
@@ -89,7 +113,7 @@ void main() {
   testWidgets(
     'invalid fields show their own error; corrected values appear in the summary',
     (tester) async {
-      await tester.pumpWidget(const MyApp());
+      await _startOwner(tester);
       await _openCard(tester);
       await _type(tester, 'Institution *', '   ');
       await _type(tester, 'Degree / programme *', '  Business Informatics  ');
@@ -141,16 +165,17 @@ void main() {
           findsOneWidget,
         );
       }
-      await _tap(tester, find.text('OK'));
+      await _tap(tester, find.text('View education list'));
       expect(dialog, findsNothing);
-      expect(find.text('  University of Mannheim '), findsOneWidget);
+      expect(find.byType(EducationListScreen), findsOneWidget);
+      expect(find.text('University of Mannheim'), findsOneWidget);
     },
   );
 
   testWidgets(
     'an ongoing entry omits the end-year draft; switching back keeps it editable',
     (tester) async {
-      await tester.pumpWidget(const MyApp());
+      await _startOwner(tester);
       await _drawerTo(tester, 'Add Education');
       await _type(tester, 'Institution *', 'Universitas Indonesia');
       await _type(tester, 'Degree / programme *', 'Exchange semester');
@@ -163,6 +188,18 @@ void main() {
       );
       expect(_field('End year *'), findsNothing);
       expect(find.text('Portfolio timeline: 2026–Present'), findsOneWidget);
+      await _tap(
+        tester,
+        find.widgetWithText(SwitchListTile, 'Currently studying'),
+      );
+      expect(
+        find.descendant(of: _field('End year *'), matching: find.text('2026')),
+        findsOneWidget,
+      );
+      await _tap(
+        tester,
+        find.widgetWithText(SwitchListTile, 'Currently studying'),
+      );
       await _tap(tester, find.text('Save'));
       for (final line in [
         'End year: Not applicable',
@@ -179,16 +216,8 @@ void main() {
           findsOneWidget,
         );
       }
-      await _tap(tester, find.text('OK'));
-      await _tap(
-        tester,
-        find.widgetWithText(SwitchListTile, 'Currently studying'),
-      );
-      expect(
-        find.descendant(of: _field('End year *'), matching: find.text('2026')),
-        findsOneWidget,
-      );
-      expect(find.text('Portfolio timeline: 2026'), findsOneWidget);
+      await _tap(tester, find.text('View education list'));
+      expect(find.text('Universitas Indonesia'), findsOneWidget);
     },
   );
 
@@ -202,7 +231,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetViewInsets);
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await tester.pumpWidget(const MyApp());
+      await _startOwner(tester);
       await _openCard(tester);
       await _type(tester, 'Institution *', 'TU Darmstadt');
       await _type(tester, 'Degree / programme *', 'MSc');
@@ -222,8 +251,8 @@ void main() {
       await tester.tap(save);
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
-      await _tap(tester, find.text('OK'));
-      expect(find.byType(EducationFormPage), findsOneWidget);
+      await _tap(tester, find.text('View education list'));
+      expect(find.byType(EducationListScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

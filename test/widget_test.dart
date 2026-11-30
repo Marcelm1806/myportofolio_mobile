@@ -4,7 +4,13 @@ import 'package:myportofolio_mobile/main.dart';
 import 'package:myportofolio_mobile/widgets/info_card.dart';
 import 'package:myportofolio_mobile/widgets/project_card.dart';
 
-const _actions = ['View Projects', 'Add Project', 'Add Education', 'Login'];
+const _actions = [
+  'View Projects',
+  'Add Project',
+  'View Education',
+  'Add Education',
+  'Login',
+];
 
 void _setViewport(WidgetTester tester, Size size, {double textScale = 1}) {
   tester.view.devicePixelRatio = 1;

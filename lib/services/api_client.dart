@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
 import 'package:myportofolio_mobile/models/project.dart';
+import 'package:myportofolio_mobile/models/education.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, [this.statusCode]);
@@ -56,6 +57,9 @@ class ApiClient {
       if (response.statusCode == expected) return response;
       final message = switch (response.statusCode) {
         400 when path == 'auth/token' => 'Username or password is incorrect.',
+        400 when path == 'education' => _educationValidation(response),
+        403 when path == 'education' =>
+          'Only the portfolio owner can add education records.',
         400 => 'Check the project fields and URLs, then try again.',
         401 => 'Your session is no longer valid. Please log in again.',
         403 => 'Only the portfolio owner can add projects.',
@@ -76,9 +80,49 @@ class ApiClient {
     } on FormatException {
       throw const ApiException('The server returned invalid JSON.');
     } on TypeError {
-      throw const ApiException('The response does not match the project API.');
+      throw const ApiException(
+        'The response does not match the portfolio API.',
+      );
     }
   }
+
+  String _educationValidation(http.Response response) {
+    try {
+      final errors = jsonDecode(utf8.decode(response.bodyBytes));
+      if (errors is Map<String, dynamic>) {
+        final messages = <String>[
+          for (final entry in errors.entries)
+            if (entry.value is List && (entry.value as List).isNotEmpty)
+              '${entry.key.replaceAll('_', ' ')}: ${(entry.value as List).join(' ')}',
+        ];
+        if (messages.isNotEmpty) return messages.join('\n');
+      }
+    } on FormatException {
+      /* Some proxies return an HTML error page. */
+    }
+    return 'Check the education fields and try again.';
+  }
+
+  Future<List<Education>> getEducation() async => _decode(
+    await _send('education', 200),
+    (data) => (data as List)
+        .map((row) => Education.fromJson(row as Map<String, dynamic>))
+        .toList(),
+  );
+
+  Future<Education> createEducation(
+    Education entry, {
+    required String token,
+  }) async => _decode(
+    await _send(
+      'education',
+      201,
+      post: true,
+      body: entry.toJson(),
+      token: token,
+    ),
+    (data) => Education.fromJson(data as Map<String, dynamic>),
+  );
 
   Future<List<Project>> getProjects() async => _decode(
     await _send('projects', 200),
